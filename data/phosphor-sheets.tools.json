@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "app": "Phosphor Sheets",
+  "id": "io.github.the_cate_tech.PhosphorSheets",
+  "prefix": "sheets",
+  "about": "Reads the open spreadsheet, checks it for mistakes, and suggests cells, formulas and formatting that the user approves one by one",
+  "schema": [
+    "/usr/bin/phosphor-sheets",
+    "--tool-schema"
+  ],
+  "call": [
+    "/usr/bin/phosphor-sheets",
+    "call"
+  ],
+  "asks_user": [
+    "propose_cells",
+    "propose_table",
+    "propose_formula",
+    "propose_format",
+    "propose_rows",
+    "propose_columns",
+    "propose_sort",
+    "propose_sheet",
+    "propose"
+  ],
+  "switch_on": "phosphor-sheets link on",
+  "guide": "/usr/share/phosphor/guides/phosphor-sheets.md"
+}
