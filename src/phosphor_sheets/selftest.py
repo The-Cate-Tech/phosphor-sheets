@@ -74,12 +74,16 @@ def run() -> int:
         except opening.CannotOpen as e:
             check("a text table opens, zeros kept", False, str(e))
         ready.clean()
+        wrong = []
         for name in templates.names():
-            made = Book.new()
-            templates.build(made, name)
-            sheet = made.read().sheets[0]
-            check(f"template: {name}", sheet.cells and not any(c.is_error for c in sheet.cells.values()))
-            made.doc.close()
+            for examples in (True, False):
+                made = Book(templates.open_document(name, examples))
+                if not all(sheet.cells for sheet in made.read().sheets) or any(c.is_error for sheet in made.read().sheets for c in sheet.cells.values()):
+                    wrong.append(name)
+                if name == "Monthly budget" and examples and made.read().sheets[0].show(20, 1) != "$415.00":
+                    wrong.append(name + " (its math)")
+                made.doc.close()
+        check(f"{len(templates.names())} templates, with and without examples", not wrong, ", ".join(wrong))
         check("tools and guide", len(tools.schema()) == 15 and "propose_formula" in tools.instructions() and len(functions.FUNCTIONS) > 90)
         check("no web access left open", "NO_PROXY" not in os.environ)
         print("All good." if not failed else f"{failed} failed.")

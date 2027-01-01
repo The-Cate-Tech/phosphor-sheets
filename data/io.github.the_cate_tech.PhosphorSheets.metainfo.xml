@@ -6,7 +6,7 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <name>Phosphor Sheets</name>
-  <summary>Work with numbers, tables and charts</summary>
+  <summary>Work with numbers and charts</summary>
   <developer id="io.github.the_cate_tech"><name>Dennis Godowsky (Cate-Tech)</name></developer>
   <description>
     <p>Phosphor Sheets is a spreadsheet for your own computer. It opens and saves .ods, .xlsx, .xls
@@ -14,7 +14,7 @@
     <ul>
       <li>Formulas written the way most people learned them, and about a hundred functions explained in plain words</li>
       <li>Charts, sorting, filters, drop-down lists, rows and columns kept in place</li>
-      <li>Templates: budget, invoice, inventory, mileage log, loan calculator, to-do list</li>
+      <li>61 ready-made workbooks with the math filled in: budgets, expense reports, business books, invoices, grades, trips and more</li>
       <li>A check for the slips that make a sheet quietly wrong</li>
       <li>ZIP codes and card numbers keep their zeros when a .csv file is opened</li>
       <li>A dark sheet that is easy on the eyes, without changing the file</li>
@@ -28,6 +28,7 @@
   <url type="bugtracker">https://github.com/The-Cate-Tech/phosphor-sheets/issues</url>
   <screenshots>
     <screenshot type="default"><caption>A budget from the templates, on the night sheet</caption><image type="source" width="1320" height="820">https://raw.githubusercontent.com/The-Cate-Tech/phosphor-sheets/main/docs/img/main.png</image></screenshot>
+    <screenshot><caption>Ready-made workbooks with the math filled in</caption><image type="source" width="1020" height="640">https://raw.githubusercontent.com/The-Cate-Tech/phosphor-sheets/main/docs/img/templates.png</image></screenshot>
     <screenshot><caption>Suggestions from a local model: nothing changes until you say so</caption><image type="source" width="760" height="620">https://raw.githubusercontent.com/The-Cate-Tech/phosphor-sheets/main/docs/img/approve.png</image></screenshot>
     <screenshot><caption>Check for Mistakes finds the slips a tidy grid hides</caption><image type="source" width="1320" height="820">https://raw.githubusercontent.com/The-Cate-Tech/phosphor-sheets/main/docs/img/check.png</image></screenshot>
   </screenshots>
@@ -38,6 +39,9 @@
   <provides><binary>phosphor-sheets</binary></provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.1" date="2026-12-31">
+      <description><p>A Templates menu with 61 ready-made workbooks: budgets, expense reports, business books, invoices, time sheets, grades, trips and more, with the math filled in, drop-down lists and colors for what is late. Save your own templates too. Cells with a drop-down list now show an arrow to open it.</p></description>
+    </release>
     <release version="0.1.0" date="2026-12-31">
       <description><p>The first version: formulas, formats, charts, sorting and filters, templates, functions in plain words, a check for mistakes, and Phosphor Link, through which a model on your own computer can suggest changes that you approve one by one.</p></description>
     </release>

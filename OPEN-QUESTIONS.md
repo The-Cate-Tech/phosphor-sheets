@@ -7,4 +7,5 @@
 5. **American spelling in the window** (Center, Color), as in Doc-Docs: keep here too? The menus currently say "Colour" in a few places and "Center" in others; one pass will make them agree with your answer.
 6. **What comes first in 0.2:** pivot tables, colour-by-rule, or the model built into Sheets?
 7. **Macros:** when you want them supported, should a macro ever run without a question, even from a folder you mark as trusted?
-8. **US-only formats in 0.1** (dollars, month/day/year): acceptable for a first release?
+8. **Templates:** is anything missing, and is the order of the first twelve right?
+9. **US-only formats in 0.1** (dollars, month/day/year): acceptable for a first release?

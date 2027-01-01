@@ -6,9 +6,12 @@ Functions list, the template picker and Find a Command."""
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, Signal
+from pathlib import Path
+
+from PySide6.QtCore import QEvent, Qt, Signal
+from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
-    QCheckBox, QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton, QScrollArea, QVBoxLayout, QWidget,
+    QCheckBox, QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QScrollArea, QVBoxLayout, QWidget,
 )
 
 from .. import functions, plan, templates
@@ -325,35 +328,170 @@ class Functions(QWidget):
 
 
 class TemplatePicker(QDialog):
+    """Every template, the most wanted first: search or browse, with a picture of each."""
+
+    WANTED, ALL, OWN = "wanted", "all", "own"
+
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("New from a template")
-        self.resize(560, 420)
+        self.setWindowTitle("Templates")
+        self.resize(1020, 640)
         box = QVBoxLayout(self)
         box.setContentsMargins(16, 14, 16, 14)
-        box.addWidget(_plain("Each of these is an ordinary sheet with example numbers. Type over them; the formulas follow."))
+        box.setSpacing(10)
+        self.ask = QLineEdit(placeholderText="What do you need? Try “wedding”, “hours” or “car”")
+        self.ask.setClearButtonEnabled(True)
+        self.ask.setAccessibleName("Search the templates")
+        self.ask.textChanged.connect(self._fill)
+        self.ask.installEventFilter(self)
+        box.addWidget(self.ask)
+        middle = QHBoxLayout()
+        middle.setSpacing(12)
+        self.groups = QListWidget()
+        self.groups.setFixedWidth(210)
+        self.groups.setAccessibleName("Kinds of templates")
+        for key, label in [(self.WANTED, "Most wanted"), (self.ALL, "All of them")] + list(templates.GROUPS.items()) + [(self.OWN, "My templates")]:
+            item = QListWidgetItem(label)
+            item.setData(Qt.UserRole, key)
+            self.groups.addItem(item)
+        middle.addWidget(self.groups)
         self.list = QListWidget()
-        for t in templates.TEMPLATES:
-            item = QListWidgetItem(f"{t['name']}\n{t['about']}")
-            item.setData(Qt.UserRole, t["name"])
-            self.list.addItem(item)
-        self.list.setCurrentRow(0)
+        self.list.setWordWrap(True)
+        self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.list.setResizeMode(QListWidget.Adjust)
+        self.list.setSpacing(2)
+        self.list.setAccessibleName("Templates")
+        self.list.currentItemChanged.connect(lambda *_: self._show())
         self.list.itemDoubleClicked.connect(lambda _: self.accept())
-        box.addWidget(self.list, 1)
+        middle.addWidget(self.list, 1)
+        side = QVBoxLayout()
+        self.picture = QLabel(alignment=Qt.AlignTop | Qt.AlignHCenter)
+        self.picture.setFixedSize(440, 290)
+        side.addWidget(self.picture)
+        self.name = _plain("", f"color: {theme.HOVER_FG}; font-size: 15px; font-weight: 600;")
+        side.addWidget(self.name)
+        self.about = _plain("")
+        self.about.setFixedWidth(440)
+        side.addWidget(self.about)
+        self.inside = _plain("")
+        self.inside.setObjectName("dim")
+        self.inside.setFixedWidth(440)
+        side.addWidget(self.inside)
+        side.addStretch(1)
+        self.with_examples = QCheckBox("Fill in example entries, to see how it works")
+        self.with_examples.setChecked(True)
+        side.addWidget(self.with_examples)
+        middle.addLayout(side)
+        box.addLayout(middle, 1)
         row = QHBoxLayout()
+        self.remove = QPushButton("Delete This One of Mine…")
+        self.remove.setAutoDefault(False)
+        self.remove.clicked.connect(self._remove)
+        row.addWidget(self.remove)
         row.addStretch(1)
-        no, go = QPushButton("Cancel"), QPushButton("Use It")
-        go.setObjectName("go")
-        go.setDefault(True)
+        no, self.go = QPushButton("Cancel"), QPushButton("Use It")
+        no.setAutoDefault(False)
+        self.go.setDefault(True)
         no.clicked.connect(self.reject)
-        go.clicked.connect(self.accept)
+        self.go.clicked.connect(self.accept)
         row.addWidget(no)
-        row.addWidget(go)
+        row.addWidget(self.go)
         box.addLayout(row)
+        self.groups.currentItemChanged.connect(lambda *_: self._browse())
+        self.groups.setCurrentRow(0)
+        self.ask.setFocus()
 
-    def chosen(self) -> str:
+    def eventFilter(self, watched, event) -> bool:
+        if watched is self.ask and event.type() == QEvent.KeyPress and event.key() in (Qt.Key_Down, Qt.Key_Up):
+            step = 1 if event.key() == Qt.Key_Down else -1
+            self.list.setCurrentRow(max(0, min(self.list.count() - 1, self.list.currentRow() + step)))
+            return True
+        return super().eventFilter(watched, event)
+
+    def _browse(self) -> None:
+        if self.ask.text():
+            self.ask.clear()            # fills the list by itself
+        else:
+            self._fill("")
+
+    def _fill(self, words: str) -> None:
+        self.list.clear()
+        key = self.groups.currentItem().data(Qt.UserRole) if self.groups.currentItem() else self.WANTED
+        mine = templates.own()
+        if words.strip():               # a search looks everywhere, whatever kind is picked on the left
+            found = templates.search(words)
+            mine = [p for p in mine if all(w in p.stem.lower() for w in words.lower().split())]
+        elif key == self.OWN:
+            found = []
+        else:
+            mine = [] if key != self.ALL else mine
+            found = templates.most_wanted() if key == self.WANTED else templates.ordered("" if key == self.ALL else key)
+        for p in mine if words.strip() or key == self.OWN else []:
+            self._add(p.stem, "One of yours", p)
+        for t in found:
+            self._add(t.name, t.about, t.name)
+        if key == self.ALL and not words.strip():
+            for p in mine:
+                self._add(p.stem, "One of yours", p)
+        if not self.list.count():
+            item = QListWidgetItem("Nothing by that name. Try a shorter word." if words.strip() else
+                                   "None yet. Make a workbook the way you like to start, then File, Save as My Template.")
+            item.setFlags(Qt.NoItemFlags)
+            self.list.addItem(item)
+        else:
+            self.list.setCurrentRow(0)
+        self._show()
+
+    def _add(self, name: str, about: str, which) -> None:
+        item = QListWidgetItem(f"{name}\n{about}")
+        item.setData(Qt.UserRole, which)
+        self.list.addItem(item)
+
+    def _show(self) -> None:
+        which = self.chosen()
+        own = isinstance(which, Path)
+        self.go.setEnabled(bool(which))
+        self.remove.setVisible(own)
+        self.with_examples.setVisible(bool(which) and not own)
+        self.picture.clear()
+        self.name.setText(which.stem if own else which)
+        self.about.setText("")
+        self.inside.setText("")
+        if own:
+            self.about.setText("Opens as a new workbook. The template itself doesn't change.")
+        elif which:
+            t = templates.find(which)
+            self.about.setText(t.about)
+            sheets = [s.name for s in t.sheets()]
+            self.inside.setText(("Sheets in it: " + ", ".join(sheets) + "." if len(sheets) > 1 else "One sheet.") + " Shaded cells work themselves out.")
+            shot = QPixmap(str(templates.picture(t)))
+            if not shot.isNull():
+                ratio = self.devicePixelRatioF()
+                shot = shot.scaled(self.picture.size() * ratio, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+                shot.setDevicePixelRatio(ratio)
+                self.picture.setPixmap(shot)
+
+    def _remove(self) -> None:
+        which = self.chosen()
+        if not isinstance(which, Path):
+            return
+        box = QMessageBox(QMessageBox.Warning, "Delete a template", f"Delete your template “{which.stem}”?", QMessageBox.Yes | QMessageBox.No, self)
+        box.setInformativeText("It can't be brought back. Workbooks you made from it stay as they are.")
+        box.setDefaultButton(QMessageBox.No)
+        if box.exec() == QMessageBox.Yes:
+            try:
+                which.unlink(missing_ok=True)
+            except OSError as e:
+                QMessageBox.warning(self, "Delete a template", str(e))
+            self._fill(self.ask.text())
+
+    def chosen(self) -> "str | Path":
+        """The name of one of Sheets' templates, or the path of one of the person's own."""
         item = self.list.currentItem()
-        return item.data(Qt.UserRole) if item else ""
+        return (item.data(Qt.UserRole) or "") if item else ""
+
+    def examples(self) -> bool:
+        return self.with_examples.isChecked()
 
 
 class FindCommand(QDialog):
@@ -379,8 +517,6 @@ class FindCommand(QDialog):
         self.ask.installEventFilter(self)
 
     def eventFilter(self, watched, event) -> bool:
-        from PySide6.QtCore import QEvent
-
         if watched is self.ask and event.type() == QEvent.KeyPress:
             if event.key() in (Qt.Key_Down, Qt.Key_Up):
                 step = 1 if event.key() == Qt.Key_Down else -1

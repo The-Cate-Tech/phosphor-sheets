@@ -30,7 +30,9 @@ def test_no_web_address_but_the_issues_page():
     for p in PACKAGE.rglob("*.py"):
         found |= set(re.findall(r"https?://[^\s\"'{)]+", p.read_text()))
     assert found <= {"https://github.com/The-Cate-Tech/phosphor-sheets/issues", "http://openoffice.org/2001/registry", "http://www.w3.org/2001/XMLSchema",
-                     "http://www.w3.org/2001/XMLSchema-instance", "http://x"} | {u for u in found if u.startswith("https?")}, found
+                     "http://www.w3.org/2001/XMLSchema-instance", "http://x",
+                     # names of file formats in the workbooks templates are written as; nothing is fetched from them
+                     "http://openoffice.org/2004/office", "http://schemas.microsoft.com/office/excel/formula"} | {u for u in found if u.startswith("https?")}, found
 
 
 def test_shim_has_no_network_code():

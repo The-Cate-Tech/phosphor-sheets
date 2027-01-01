@@ -187,10 +187,41 @@ def test_functions_can_be_found_by_everyday_words():
     assert all(f[1] in functions.GROUPS and f[4].startswith("=" + f[0]) or f[4].startswith("=") for f in functions.FUNCTIONS)
 
 
-def test_templates_are_valid_edits():
+def test_the_templates_list():
+    from phosphor_sheets.templates import GROUPS, TEMPLATES, most_wanted, ordered, picture, search
+
+    assert len({t.name.lower() for t in TEMPLATES}) == len(TEMPLATES) >= 60
+    assert all(t.group in GROUPS and t.about.endswith(".") and len(t.name) <= 32 for t in TEMPLATES)
+    assert [t.wanted for t in most_wanted()] == list(range(1, len(most_wanted()) + 1)) and ordered()[0].name == "Monthly budget"
+    assert all(len(ordered(g)) >= 4 for g in GROUPS)
+    assert not [t.name for t in TEMPLATES if not picture(t).is_file()]          # tools/make-template-pictures.py
+    for words, want in (("clock in", "Time sheet"), ("mortgage", "Loan calculator"), ("church", "Treasurer's books"), ("bookkeeping", "Business books"), ("expense", "Expense report"),
+                        ("wedding", "Wedding budget"), ("gantt", "Project plan"), ("christmas", "Gift list"), ("homelab", "Computers and network")):
+        assert search(words)[0].name == want, words
+    assert search("zebra") == []
+
+
+def test_templates_reach_nowhere_and_say_nothing_about_rates():
     for t in templates.TEMPLATES:
-        assert plan.validate(plan.tidy(t["edits"]()), ["Sheet1"], "Sheet1") == [], t["name"]
-        assert not any(plan._OUTSIDE.search(text) for e in plan.tidy(t["edits"]()) if e["do"] == "set_cells" for _, text in e["cells"])
+        for s in t.sheets():
+            for value, look, ex in s.cells.values():
+                assert not (isinstance(value, str) and plan._OUTSIDE.search(value)), t.name
+    # Tax and mileage rates change and differ by place: the person types them, Sheets never guesses.
+    flat = [(v, s.cells.get((r, c + 1), (None,))[0]) for t in templates.TEMPLATES for s in t.sheets() for (r, c), (v, _, _) in s.cells.items()]
+    assert {b for a, b in flat if isinstance(a, str) and ("tax rate" in a.lower() or "rate a mile" in a.lower() or a == "Work rate")} == {0}
+
+
+def test_store_rules_for_the_summary():
+    """phosphor-packages audit refuses more than 35 characters; 0.1.0 was stopped by this."""
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent
+    meta = re.search(r"<summary>(.*?)</summary>", (root / "data/io.github.the_cate_tech.PhosphorSheets.metainfo.xml").read_text()).group(1)
+    spec = re.search(r"^Summary:\s+(.*)$", (root / "packaging/rpm/phosphor-sheets.spec").read_text(), re.M).group(1)
+    desk = re.search(r"^Comment=(.*)$", (root / "data/io.github.the_cate_tech.PhosphorSheets.desktop").read_text(), re.M).group(1)
+    assert meta == spec == desk
+    assert len(meta) <= 35 and meta[0].isupper() and not meta.endswith(".") and "sheets" not in meta.lower() and not re.match(r"(a|an|the)\s", meta, re.I)
 
 
 def test_the_version_is_the_same_everywhere():

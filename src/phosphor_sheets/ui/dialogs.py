@@ -188,6 +188,17 @@ class Cell(QWidget):
         self.box.addWidget(inner)
 
 
+class _Tree(QTreeWidget):
+    """A list where Enter chooses, as a click does."""
+
+    chosen = Signal(object)
+
+    def keyPressEvent(self, event) -> None:
+        if event.key() in (Qt.Key_Return, Qt.Key_Enter) and self.currentItem():
+            return self.chosen.emit(self.currentItem())
+        super().keyPressEvent(event)
+
+
 class EngineDialog(QDialog):
     """One window the engine described. `send(window, args)` carries the answers back."""
 
@@ -233,6 +244,8 @@ class EngineDialog(QDialog):
         focus = self._cells.get(message.get("init_focus_id", ""))
         if focus:
             focus.inner.setFocus()
+        elif self.is_popup and (first := body.findChild(QTreeWidget)):
+            first.setFocus()
 
     # ---- talking to the engine ------------------------------------------------------
 
@@ -723,7 +736,7 @@ class EngineDialog(QDialog):
         return v
 
     def _make_treelistbox(self, node: dict) -> QWidget:
-        t = QTreeWidget()
+        t = _Tree()
         t.setHeaderHidden(not node.get("headers"))
         if node.get("headers"):
             t.setHeaderLabels([str(h.get("text", "")) for h in node["headers"]])
@@ -757,6 +770,7 @@ class EngineDialog(QDialog):
         if node.get("singleclickactivate"):
             # A menu inside a drop-down (the filter list's "Sort Ascending"): one click chooses.
             t.itemClicked.connect(lambda i, _: self.tell(node["id"], "treeview", "activate", row(i)))
+            t.chosen.connect(lambda i: self.tell(node["id"], "treeview", "activate", row(i)))
             # Its side menus are not drawn here (DECISIONS D9), so the entries that only open one go,
             # and so does the engine's stand-in for a dividing line.
             shown = 0
@@ -865,7 +879,13 @@ class DialogHost:
         d.finished.connect(lambda _=0, k=key: self._closed_here(k))
         if d.is_popup:
             from PySide6.QtGui import QCursor
-            d.move(QCursor.pos())
+            cell, self.window.canvas.popup_at = self.window.canvas.popup_at, None
+            if cell is None:
+                d.move(QCursor.pos())
+            else:                       # a cell's drop-down list: right under the cell, or above it near the screen's edge
+                size, room = d.sizeHint(), self.window.screen().availableGeometry()
+                below = cell.bottom() + 1 + size.height() <= room.bottom()
+                d.move(max(room.left(), min(cell.left(), room.right() - size.width())), cell.bottom() + 1 if below else max(room.top(), cell.top() - size.height()))
         d.show()
 
     def forget(self) -> None:

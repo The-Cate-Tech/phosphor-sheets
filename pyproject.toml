@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "phosphor-sheets"
-version = "0.1.0"
+version = "0.1.1"
 description = "A spreadsheet for the Phosphor suite: LibreOffice's engine under a clean dark interface"
 readme = "README.md"
 license = "GPL-3.0-or-later"
@@ -41,4 +41,4 @@ phosphor-sheets = "phosphor_sheets.__main__:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-phosphor_sheets = ["fontfiles/*.ttf", "fontfiles/*.txt", "assets/*.svg", "guide.md", "engine/liblokshim.so"]
+phosphor_sheets = ["fontfiles/*.ttf", "fontfiles/*.txt", "assets/*.svg", "assets/templates/*.png", "guide.md", "engine/liblokshim.so"]

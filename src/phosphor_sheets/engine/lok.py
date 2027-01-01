@@ -46,7 +46,7 @@ INVALIDATE_HEADER = 33
 CELL_ADDRESS = 34           # "B4" or "B4:C9"
 CELL_SELECTION_AREA = 42
 CELL_AUTO_FILL_AREA = 43    # the small square at the corner of the selection
-VALIDITY_LIST_BUTTON = 27
+VALIDITY_LIST_BUTTON = 37
 COMMENT = 32
 
 KEY_DOWN, KEY_UP = 0, 1

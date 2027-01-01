@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.1 — 2026-12-31
+
+- **A Templates menu** next to File, and a Templates button: 61 ready-made workbooks with the math filled in, the most wanted at the top. Budgets for a month, a family and a year; expense report; business books with profit and loss by month; invoice, quote and purchase order; bills, debt payoff, loan with every payment; time sheet, mileage, stock, sales; to-do list, calendar, project plan with bars, trips, parties, weddings, moving; grades, GPA and a teacher's grade book; treasurer's books, league table, and more.
+- The template window: search by what you need ("clock in", "mortgage", "church"), a picture of each, and a choice to start with or without the example entries.
+- Templates have drop-down lists, colors for what is late, over budget or low, headings that stay in view, and pages set up for printing. Several have more than one sheet.
+- Your own templates: File, Save as My Template.
+- **Fixed: a cell with a drop-down list showed nothing to click.** It now has an arrow. Alt+Down opens the list too, and Enter picks.
+- Check for Mistakes no longer remarks on the first line of a running balance.
+- A shorter summary for the software stores: the old one was one character over the limit, which kept 0.1.0 from being released.
+
+Download: the RPM for Rocky, RHEL and AlmaLinux 10.
+
 ## 0.1.0 — 2026-12-31
 
 The first version.

@@ -10,7 +10,8 @@
 | `flatods.py`, `cells.py` | Reads the engine's flat file into sheets and cells; cell addresses |
 | `plan.py` | The edits a model may propose: check, describe, what is there now, what would be lost, apply, what came of it |
 | `checks.py` | Check for Mistakes: fixed rules |
-| `templates.py`, `functions.py` | The templates (as edits) and the function list in plain words |
+| `templates/` | The ready-made workbooks: `money.py`, `business.py`, `planning.py`, `school.py`, `groups.py`, `making.py` describe them, `make.py` writes one as a flat workbook, `__init__.py` lists, finds and opens them and keeps a person's own |
+| `functions.py` | The function list in plain words |
 | `opening.py`, `stuck.py` | A look at a file before the engine gets it; the plan for text tables; a way out of a stuck load |
 | `tools.py`, `bus.py`, `guide.md`, `journal.py` | Phosphor Link: the tools, the socket, the guide, the record |
 | `instances.py`, `recovery.py`, `settings.py`, `updates.py`, `printing.py`, `pasting.py` | One window per workbook, safety copies, settings, the update check, printing, cleaning what is pasted |

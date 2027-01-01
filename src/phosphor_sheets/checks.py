@@ -106,6 +106,8 @@ def _broken_pattern(s: Sheet, out: list[Finding]) -> None:
                 c = s.get(row, col)
                 if c.formula and row == run[-1][0] and _SUM.search(c.formula):
                     continue            # the total under a column of formulas
+                if c.formula and row == run[0][0]:
+                    continue            # where a running balance starts
                 if sh == "":
                     out.append(Finding(s.name, cells.name(row, col), "look",
                                        f"holds the typed value {c.text} where the cells above and below hold a formula. It won't follow when the numbers change."))

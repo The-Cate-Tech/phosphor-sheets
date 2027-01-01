@@ -11,7 +11,8 @@ from __future__ import annotations
 import re
 
 PLACES: dict[str, tuple[str, str, str]] = {
-    "new_from_template": ("a_template", "Start from a ready-made sheet: budget, invoice, inventory and more.", "templates gallery new from template starter"),
+    "new_from_template": ("a_template", "Ready-made sheets with the math filled in: budgets, expense reports, business books, grades, trips and many more.", "templates gallery new from template starter ready made examples"),
+    "my_templates": ("a_own_template", "Keep this workbook as a starting point for new ones.", "custom template save as template own"),
     "functions": ("a_functions", "Every common function in plain words, with an example to put in the cell.", "insert function fx formula builder wizard help"),
     "autosum": ("a_sum", "Add up the numbers above or beside the cursor.", "sigma total sum quick"),
     "sort": ("a_sort_dialog", "Sort by one or more columns.", "order arrange a to z custom sort"),

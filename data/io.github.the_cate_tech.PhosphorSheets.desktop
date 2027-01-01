@@ -2,7 +2,7 @@
 Type=Application
 Name=Phosphor Sheets
 GenericName=Spreadsheet
-Comment=Work with numbers, tables and charts
+Comment=Work with numbers and charts
 Exec=phosphor-sheets %F
 Icon=io.github.the_cate_tech.PhosphorSheets
 Terminal=false

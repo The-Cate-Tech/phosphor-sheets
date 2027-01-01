@@ -4,12 +4,16 @@
 
 The grid, formulas, formats, sort and filter, charts, files, printing, templates, functions in plain words, Check for Mistakes, Phosphor Link. See [CHANGELOG.md](CHANGELOG.md).
 
+## 0.1.1 Templates
+
+61 templates in a menu of their own, a person's own templates, arrows on drop-down lists.
+
 ## 0.2 What Dennis asked for next (2026-12-31)
 
 In his order:
 
 1. **Pivot tables:** a layout window of Sheets' own (the engine's needs dragging, [DECISIONS.md](DECISIONS.md) D10).
-2. **More templates,** and saving your own.
+2. More templates: done in 0.1.1. Still open: charts inside templates.
 3. **Colour by a rule** (conditional formatting): a window of Sheets' own for the common rules: greater than, top values, duplicates, colour scales, bars.
 4. **Excel macros:** first a clear decision on when a macro may run at all; keeping them when a file is saved.
 

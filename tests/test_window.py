@@ -550,3 +550,93 @@ def test_templates_and_safety_copies(w, monkeypatch):
     w._modified = False
     w.start_blank()
     assert not list(recovery.folder().glob("*/copy.ods"))
+
+
+def _click_arrow(w):
+    at = w.canvas._list_arrow().center()
+    QTest.mouseClick(w.canvas.viewport(), Qt.LeftButton, Qt.NoModifier, QPoint(int(w.canvas._view_x(at.x())), int(w.canvas._view_y(at.y()))))
+    spin(1, lambda: w.dialogs.showing())
+    return next(iter(w.dialogs.open.values()))
+
+
+def test_a_cells_drop_down_list(w):
+    w.new_from_template("Bill tracker")
+    w.canvas.go("A10")
+    spin(.4)
+    assert w.canvas._list_arrow() is None                   # no list on this cell
+    w.canvas.go("F10")
+    assert spin(1, lambda: w.canvas._list_arrow() is not None)
+    d = _click_arrow(w)
+    tree = d.findChild(QTreeWidget)
+    assert [tree.topLevelItem(i).text(0) for i in range(tree.topLevelItemCount())] == ["Yes", "No"]
+    cell, room = w.canvas.cursor_on_screen(), w.screen().availableGeometry()           # under its cell, not under the mouse
+    at = w.canvas.viewport().mapToGlobal(cell.bottomLeft())
+    assert 0 < d.y() - at.y() <= 4 and abs(d.x() - min(at.x(), room.right() - d.width())) < 12
+    QTest.mouseClick(tree.viewport(), Qt.LeftButton, Qt.NoModifier, tree.visualItemRect(tree.topLevelItem(0)).center())
+    spin(1, lambda: not w.dialogs.showing())
+    assert shown(w, "F10:G10") == [["Yes", "Paid"]] and shown(w, "B4") == [["$318.00"]]
+    w.canvas.go("F11")                                      # and with the keyboard alone
+    spin(1, lambda: w.canvas._list_arrow() is not None)
+    key(w, Qt.Key_Down, Qt.AltModifier)
+    assert spin(1, lambda: w.dialogs.showing())
+    tree = next(iter(w.dialogs.open.values())).findChild(QTreeWidget)
+    tree.setCurrentItem(tree.topLevelItem(0))
+    QTest.keyClick(tree, Qt.Key_Return)
+    spin(1, lambda: not w.dialogs.showing())
+    assert shown(w, "F11") == [["Yes"]] and not w.dialogs.showing()
+    w._modified = False
+
+
+def test_the_template_menu_and_window(w):
+    menus = {a.text().replace("&", ""): a.menu() for a in w.menuBar().actions()}
+    texts = [a.text() for a in menus["Templates"].actions() if a.text()]
+    assert texts[2:5] == ["Monthly budget", "Family budget", "Expense report"] and "Business and Work" in texts and texts[-1].startswith("Save as My Template")
+    assert any(words and "clock in" in words for _, _, words, _ in w._commands())       # Find a Command knows them too
+    ask = helper.TemplatePicker(w)
+    ask.show()
+    spin(.2)
+    assert ask.chosen() == "Monthly budget" and not ask.picture.pixmap().isNull() and ask.examples()
+    ask.ask.setText("wedding")
+    assert ask.chosen() == "Wedding budget"
+    ask.ask.setText("zebra")
+    assert ask.chosen() == "" and not ask.go.isEnabled()
+    ask.ask.clear()
+    for i in range(ask.groups.count()):
+        ask.groups.setCurrentRow(i)
+        assert bool(ask.chosen()) == (ask.groups.item(i).text() != "My templates")
+    ask.close()
+    w.new_from_template("Monthly budget", examples=False)
+    spin(.3)
+    assert shown(w, "A9:B9") == [["Rent or mortgage", ""]] and shown(w, "B19") == [["$0.00"]] and not w._modified
+
+
+def test_templates_of_ones_own(w, monkeypatch):
+    from PySide6.QtWidgets import QInputDialog, QMessageBox
+
+    from phosphor_sheets import templates
+
+    w.canvas.go("A1")
+    keys(w, "Rehearsal")
+    key(w, Qt.Key_Return)
+    monkeypatch.setattr(QInputDialog, "getText", lambda *a, **k: ("My / band: list", True))
+    w.save_own_template()
+    (path,) = templates.own()
+    assert path.stem == "My  band list" and path.stat().st_mode & 0o777 == 0o600
+    assert w._modified and w.doc.untitled                   # the workbook itself is still not saved
+    w._modified = False
+    w._fill_own()
+    assert [a.text() for a in w.own_menu.actions()] == ["My  band list"]
+    stamp = path.read_bytes()
+    w.new_from_template(path)
+    spin(.3)
+    assert shown(w, "A1") == [["Rehearsal"]] and w.doc.untitled and not w._modified and "My  band list" in w.windowTitle()
+    assert path.read_bytes() == stamp
+    ask = helper.TemplatePicker(w)
+    ask.groups.setCurrentRow(ask.groups.count() - 1)
+    assert ask.chosen() == path
+    monkeypatch.setattr(QMessageBox, "exec", lambda self: QMessageBox.No)
+    ask._remove()
+    assert path.exists()
+    monkeypatch.setattr(QMessageBox, "exec", lambda self: QMessageBox.Yes)
+    ask._remove()
+    assert not path.exists() and ask.chosen() == ""

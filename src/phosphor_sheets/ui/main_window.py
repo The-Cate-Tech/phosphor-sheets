@@ -327,7 +327,8 @@ class MainWindow(QMainWindow):
         g = self.canvas
         # File
         self.a_new = A("New", "ph.file-plus", "Ctrl+N", self.new_window, tip="A new, empty workbook in a window of its own")
-        self.a_template = A("New from a Template…", "ph.squares-four", "Ctrl+Shift+N", self.new_from_template)
+        self.a_template = A("New from a Template…", "ph.squares-four", "Ctrl+Shift+N", lambda: self.new_from_template(), tip="Ready-made sheets with the math filled in")
+        self.a_own_template = A("Save as My Template…", None, None, self.save_own_template, tip="Keep this workbook as a starting point for new ones")
         self.a_open = A("Open…", "ph.folder-open", "Ctrl+O", self.open_dialog)
         self.a_save = A("Save", "ph.floppy-disk", "Ctrl+S", self.save)
         self.a_save_as = A("Save As…", None, "Ctrl+Shift+S", self.save_as)
@@ -470,13 +471,73 @@ class MainWindow(QMainWindow):
         for a in actions:
             menu.addAction(a) if a is not None else menu.addSeparator()
 
+    def _build_template_menu(self, m: QMenu) -> None:
+        """The most wanted templates at the top, the rest by what they're for."""
+        def add(menu, t):
+            a = menu.addAction(t.name.replace("&", "&&"), lambda n=t.name: self.new_from_template(n))
+            a.setToolTip(t.about)
+            a.setStatusTip(t.about)
+            a.setProperty("words", t.words)
+        m.setToolTipsVisible(True)
+        self._put(m, [self.a_template])
+        m.addSection("Most wanted")
+        for t in templates.most_wanted():
+            add(m, t)
+        m.addSection("By what it's for")
+        for key, label in templates.GROUPS.items():
+            sub = m.addMenu(label)
+            sub.setToolTipsVisible(True)
+            for t in templates.ordered(key):
+                add(sub, t)
+        self.own_menu = m.addMenu("My Templates")
+        self.own_menu.aboutToShow.connect(self._fill_own)
+        self._fill_own()
+        m.addSeparator()
+        m.addAction(self.a_own_template)
+
+    def _fill_own(self) -> None:
+        self.own_menu.clear()
+        for path in templates.own():
+            self.own_menu.addAction(path.stem.replace("&", "&&"), lambda p=path: self.new_from_template(p))
+        if self.own_menu.isEmpty():
+            self.own_menu.addAction("None yet: open or make a workbook, then Save as My Template").setEnabled(False)
+
+    def save_own_template(self) -> None:
+        if not self.book:
+            return
+        self.book.finish()
+        first = (self._recovered or "") if self.doc.untitled else self.doc.path.stem
+        name, ok = QInputDialog.getText(self, "Save as my template", "A name for it. Everything in the workbook is kept, the numbers too, so clear what you don't want to start with.", text=first)
+        if not ok:
+            return
+        try:
+            path = templates.own_path(name)
+        except ValueError as e:
+            QMessageBox.warning(self, APP_NAME, str(e))
+            return
+        if path.exists() and QMessageBox.question(self, APP_NAME, f"You already have a template called “{path.stem}”. Replace it?") != QMessageBox.Yes:
+            return
+        fresh = path.with_name(f".{path.stem}.{os.getpid()}.part.ods")
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            if not self.doc.save_as(fresh, "ods"):
+                raise OSError("The engine could not write it.")
+            os.chmod(fresh, 0o600)
+            os.replace(fresh, path)
+        except OSError as e:
+            fresh.unlink(missing_ok=True)
+            QMessageBox.warning(self, APP_NAME, f"The template could not be saved.\n\n{e}")
+            return
+        self.tip_label.setText(f"Saved as a template. It's under Templates, My Templates: {path.stem}.")
+
     def _build_menus(self):
         bar = self.menuBar()
         m = bar.addMenu("&File")
         self._put(m, [self.a_new, self.a_template, self.a_open])
         self.recent_menu = m.addMenu("Open Recent")
         self.recent_menu.aboutToShow.connect(self._fill_recent)
-        self._put(m, [None, self.a_save, self.a_save_as, self.a_pdf, None, self.a_print, self.a_page, None, self.a_settings, None, self.a_close, self.a_quit])
+        self._put(m, [None, self.a_save, self.a_save_as, self.a_own_template, self.a_pdf, None, self.a_print, self.a_page, None, self.a_settings, None, self.a_close, self.a_quit])
+        self._build_template_menu(bar.addMenu("Tem&plates"))
         m = bar.addMenu("&Edit")
         self._put(m, [self.a_undo, self.a_redo, None, self.a_cut, self.a_copy, self.a_paste, self.a_paste_plain, None, self.a_fill_down, self.a_fill_right,
                       self.a_clear, self.a_clear_format, None, self.a_select_all, self.a_goto, None, self.a_find, self.a_replace, self.a_find_next, self.a_find_prev])
@@ -579,7 +640,13 @@ class MainWindow(QMainWindow):
             for a in actions:
                 tb.addAction(a) if a is not None else tb.addSeparator()
         tb = self._row("Main")
-        put(tb, [self.a_new, self.a_open, self.a_save, self.a_print, None, self.a_undo, self.a_redo, None, self.a_cut, self.a_copy, self.a_paste, self.a_painter, None])
+        put(tb, [self.a_new])
+        b = QToolButton()
+        b.setDefaultAction(self.a_template)
+        b.setText("Templates")
+        b.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        tb.addWidget(b)
+        put(tb, [self.a_open, self.a_save, self.a_print, None, self.a_undo, self.a_redo, None, self.a_cut, self.a_copy, self.a_paste, self.a_painter, None])
         self.font_box = FontBox()
         self.font_box.setFixedWidth(170)
         self.font_box.setToolTip("Font")
@@ -1151,7 +1218,7 @@ class MainWindow(QMainWindow):
                 if a.menu():
                     walk(a.menu(), prefix + a.text().replace("&", "") + " › ")
                 elif a.text() and not a.isSeparator() and a.isEnabled():
-                    out.append((prefix + a.text().replace("&", "").rstrip("…"), a.toolTip().split("  (")[0] if a.toolTip() != a.text() else "", "", a))
+                    out.append((prefix + a.text().replace("&", "").rstrip("…"), a.toolTip().split("  (")[0] if a.toolTip() != a.text() else "", a.property("words") or "", a))
         for top in self.menuBar().actions():
             if top.menu() and top.menu() is not self.recent_menu:
                 walk(top.menu(), top.text().replace("&", "") + " › ")
@@ -1382,24 +1449,37 @@ class MainWindow(QMainWindow):
             if self._may_discard():
                 self.start_blank()
 
-    def new_from_template(self, name: str = "") -> None:
-        if not name:
+    def new_from_template(self, which: "str | Path" = "", examples: bool = True) -> None:
+        """A new workbook from a template: one of Sheets' by its name, one of the person's own by its path."""
+        if not which:
             ask = helper.TemplatePicker(self)
             if not ask.exec():
                 return
-            name = ask.chosen()
+            which, examples = ask.chosen(), ask.examples()
+        own = isinstance(which, Path)
         if not self.is_blank():
-            if instances.new_window(["--template", name]):
+            if instances.new_window(["--my-template", which.stem] if own else ["--template", which] + ([] if examples else ["--no-examples"])):
                 return
             if not self._may_discard():
                 return
-        self.start_blank()
-        self.work(lambda: templates.build(self.book, name), "The template could not be made.")
-        self._modified = False
-        self._recovered = name
-        self._freeze_from_file()
+        self._drop_book()
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        said = ""
+        try:
+            doc = templates.open_own(which) if own else templates.open_document(which, examples)
+        except (lok.EngineError, OSError) as e:
+            doc, said = lok.Document.new(), str(e)
+        finally:
+            QApplication.restoreOverrideCursor()
+        lok.discard_events()
+        self._set_book(Book(doc))
+        if said:
+            QMessageBox.warning(self, APP_NAME, f"The template could not be opened.\n\n{said}")
+            return
+        self._recovered = which.stem if own else which
         self.canvas.go("A1")
         self._retitle()
+        self.tip_label.setText("Save keeps it under a name of your own. The template itself stays as it is.")
 
     def _folder(self) -> str:
         """Where the file windows start: next to the open file, or the chosen folder."""

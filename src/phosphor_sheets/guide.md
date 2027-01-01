@@ -26,7 +26,15 @@ Click the empty cell under the numbers and press the Sum button (the Σ), or Alt
 
 ### Does Phosphor Sheets have templates?
 
-Yes: File, New from a Template has a monthly budget, an invoice, a home inventory, a mileage log, a loan calculator and a to-do list. Each is an ordinary sheet with example numbers. Type over them and the formulas follow.
+Yes, 61 of them, in the Templates menu next to File. The most wanted are at the top: monthly budget, family budget, expense report, business books, invoice, bill tracker, debt payoff, to-do list. New from a Template opens a window with a picture of each and a search: type what you need, such as "wedding", "hours" or "car". You can start with example entries to see how it works, or without them. Shaded cells work themselves out; type in the others. Tax, mileage and wage figures are left at zero for you to fill in.
+
+### How do I make a template of my own in Phosphor Sheets?
+
+Set a workbook up the way you like to start, clear what you don't want to start with, then choose File, Save as My Template. It's then under Templates, My Templates, and opens as a new workbook each time. To delete one, open New from a Template and pick My templates.
+
+### How do I use a drop-down list in Phosphor Sheets?
+
+Click the cell, then the green arrow in it, or press Alt+Down. To make a list, select the cells and choose Data, Allowed Values and Drop-Down Lists.
 
 ## Everyday jobs
 

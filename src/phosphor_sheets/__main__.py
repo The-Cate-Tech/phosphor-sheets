@@ -11,6 +11,8 @@ Each file opens in a window of its own. A file that is already open is brought f
 
   FILE             a spreadsheet (.ods .xlsx .xls ...) or a table of text (.csv .tsv .txt)
   --template NAME  start from a template; --templates lists them
+                   add --no-examples to leave the example entries out
+  --my-template NAME  start from a template you saved yourself
   --check FILE     list likely mistakes in a file, without opening a window
   link on|off      let Phosphor Local AI use the open workbook, or stop it
   call TOOL ARGS   use one of Sheets' tools; ARGS is a JSON object
@@ -149,14 +151,23 @@ def main() -> int:
 
             print({"--tool-schema": lambda: json.dumps(tools.schema(), ensure_ascii=False, indent=1), "--tool-guide": tools.instructions}[flag]())
             return 0
-    template = ""
+    template, examples = "", "--no-examples" not in words
     if "--template" in words:
         from . import templates
 
         at = words.index("--template")
-        template = words[at + 1] if at + 1 < len(words) else ""
-        if template.lower() not in (n.lower() for n in templates.names()):
+        template = next((n for n in templates.names() if n.lower() == " ".join(words[at + 1:at + 2]).strip().lower()), "")
+        if not template:
             print("The templates are: " + ", ".join(templates.names()), file=sys.stderr)
+            return 2
+        del words[at:at + 2]
+    elif "--my-template" in words:
+        from . import templates
+
+        at = words.index("--my-template")
+        template = next((p for p in templates.own() if p.stem == " ".join(words[at + 1:at + 2])), "")
+        if not template:
+            print("Your templates are: " + (", ".join(p.stem for p in templates.own()) or "none yet"), file=sys.stderr)
             return 2
         del words[at:at + 2]
     import os
@@ -196,7 +207,7 @@ def main() -> int:
     def begin() -> None:
         window.start_blank()
         if template:
-            window.new_from_template(template)
+            window.new_from_template(template, examples)
         elif waiting:
             window.open_path(waiting[0])
         else:

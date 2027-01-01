@@ -64,4 +64,20 @@ Numbered, with reasons. Changes to a decision get a new number that names the ol
 
 **D27. Check for Updates asks the system's package service** and opens the software app; it installs nothing. The reasons and the evidence are in [SOFTWARE-MANAGERS.md](https://github.com/The-Cate-Tech/phosphor-packages/blob/main/SOFTWARE-MANAGERS.md).
 
-**D28. Templates are edits, not files.** Each template is a list of the same edits a model may propose, carried out on a blank workbook. Nothing binary in the repository, and every template is a test of the edit code.
+**D28. Templates are descriptions, not files** (changed in 0.1.1). In 0.1.0 a template was a list of edits. Edits can't make a drop-down list, a color rule or a page setup, so now each template is a few lines of Python saying what goes where, and `templates/make.py` writes that as one flat OpenDocument file the engine opens. There is still no workbook file in the repository. The only binary files are the pictures in the template window, made by `tools/make-template-pictures.py` from the real grid.
+
+## Templates (0.1.1)
+
+**D29. Templates have a menu of their own, next to File,** and a button (Dennis, 2026-12-31: easy to find, most wanted at the top). The order of the first twelve is a judgement, led by the ones he named: budgets, family budget, expense reports, business books. There are no usage numbers behind it, and Sheets collects none.
+
+**D30. A template is calculated a second time when it opens.** Measured: while a file loads, the engine works some formulas out before the cells they use are there and keeps the result, so "Total income" showed $0.00. `tests/test_book.py` opens every template, with and without examples, and compares every cell with a full recalculation.
+
+**D31. No tax rate, mileage rate or wage is filled in.** They change by year and place, and a wrong one in a tidy sheet looks official. Those cells start at zero and say whose figure belongs there. A test holds that line.
+
+**D32. Lists help, they don't forbid.** A drop-down list in a template accepts other words too. Example dates are counted from today, so a new bill tracker never opens with everything late.
+
+**D33. Shaded means calculated.** Formula cells have a light shade in every template, and each sheet says so under its title. Color rules use four meanings only: late or too much, soon, good, done.
+
+**D34. A person's own templates** are ordinary .ods files in `~/.local/share/phosphor-sheets/templates`, readable by the user only. Opening one makes a new, unsaved workbook from a copy.
+
+**D35. The arrow on a cell with a drop-down list is drawn by Sheets.** The engine only says which cell has one. 0.1.0 listened for the wrong message number, so the arrow never came; the list itself was there. Found while building the templates.

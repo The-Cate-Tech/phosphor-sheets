@@ -9,7 +9,7 @@ so each test closes its workbook before the next one opens.
 
 import pytest
 
-from phosphor_sheets import checks, functions, opening, plan, templates, tools
+from phosphor_sheets import cells, checks, functions, opening, plan, templates, tools
 from phosphor_sheets.book import Book
 from phosphor_sheets.engine import lok
 
@@ -145,20 +145,81 @@ def test_a_models_edits_end_to_end(book):
     assert "error" in plan.results(book, bad, "Sheet1")[0]
 
 
-def test_every_template_builds_without_an_error():
-    for name in templates.names():
-        b = Book.new()
-        templates.build(b, name)
+@pytest.mark.parametrize("examples", [True, False], ids=["examples", "empty"])
+def test_every_template_is_right_from_the_start(examples):
+    """No error, nothing Check for Mistakes would mention, headings that stay in view, and every cell
+    already showing what a full recalculation gives (the engine gets some wrong while loading, D30)."""
+    for t in templates.ordered():
+        b = Book(templates.open_document(t.name, examples))
         content = b.read()
-        s = content.sheets[0]
-        assert s.cells and not [k for k, c in s.cells.items() if c.is_error], name
-        assert not [f for f in checks.check(content) if f.level == "problem"], name
-        if name == "Monthly budget":
-            assert s.show(18, 1) == "$2,750.00" and s.show(20, 1) == "$415.00" and s.get(18, 3).formula == "=B19-C19"
-        if name == "Loan calculator":
-            assert s.show(6, 1) == "$386.66" and s.show(3, 1) == "6%"
-        if name == "Home inventory":
-            assert s.show(1, 4) == "0042-7781-A" and s.freeze_rows == 1
+        want = t.sheets()
+        assert [s.name for s in content.sheets] == [s.name for s in want], t.name
+        assert [(s.freeze_rows, s.freeze_cols) for s in content.sheets] == [s.freeze for s in want], t.name
+        assert not [(s.name, k, c.text) for s in content.sheets for k, c in s.cells.items() if c.is_error], t.name
+        assert not checks.check(content), t.name
+        before = {(s.name, k): c.text for s in content.sheets for k, c in s.cells.items()}
+        b.do(".uno:CalculateHard")
+        assert before == {(s.name, k): c.text for s in b.read().sheets for k, c in s.cells.items()}, t.name
+        b.doc.close()
+
+
+def _show(name, sheet=0):
+    b = Book(templates.open_document(name))
+    s = b.read().sheets[sheet]
+    return b, lambda where: s.show(*cells.parse(where))
+
+
+def test_the_math_in_the_templates():
+    """Worked out by hand for the example entries."""
+    for name, sheet, want in (
+        ("Monthly budget", 0, {"B6": "$3,200.00", "B19": "$2,750.00", "C19": "$2,785.00", "B21": "$415.00"}),
+        ("Family budget", 0, {"B4": "$5,500.00", "B5": "$5,102.00", "B6": "$398.00", "J10": "$681.00"}),
+        ("Expense report", 0, {"B8": "$431.40", "D8": "$49.40", "I32": "1"}),
+        ("Business books", 0, {"N6": "$630.00", "N27": "$196.90", "N29": "$433.10", "B33": "$180.00", "B34": "$0.00", "B35": "$0.00"}),
+        ("Invoice", 0, {"D26": "$308.50", "D32": "$308.50"}),
+        ("Bill tracker", 0, {"B4": "$414.40", "B5": "$1,200.00", "B6": "1"}),
+        ("Debt payoff planner", 0, {"B4": "$26,990.00", "G10": "7", "I10": "1", "J10": "1"}),
+        ("Loan calculator", 0, {"B7": "$386.66", "B9": "60", "B10": "$3,199.36"}),
+        ("Time sheet", 0, {"F17": "40.00", "F20": "$800.00"}),
+        ("Sales log", 1, {"D6": "44", "E6": "$264.00", "F6": "$171.60"}),
+        ("Split the costs", 0, {"J6": "$150.00", "J7": "-$54.00", "J8": "-$96.00"}),
+        ("Wedding budget", 0, {"B5": "$10,550.00", "B7": "$7,900.00"}),
+        ("Grade tracker", 0, {"B4": "86.5%", "B5": "B"}),
+        ("GPA calculator", 0, {"B4": "3.63"}),
+        ("Treasurer's books", 0, {"E20": "$7,186.20", "B22": "0"}),
+        ("League table", 0, {"A5": "1", "A6": "2", "A7": "4", "A8": "3"}),
+        ("Recipe cost", 0, {"B6": "$5.82", "B7": "$0.24"}),
+        ("Home inventory", 0, {"E5": "0042-7781-A", "J5": "$480.00"}),
+    ):
+        b, show = _show(name, sheet)
+        assert {k: show(k) for k in want} == want, name
+        b.doc.close()
+
+
+def test_a_loan_with_extra_payments_and_one_without_interest():
+    b = Book(templates.open_document("Loan calculator"))
+    b.set_cells([("B6", "100")], "Loan")
+    assert b.shown("B9", "Loan") == [["47"]] and b.shown("B12", "Loan") == [["$754.98"]]     # checked with a separate calculation
+    b.set_cells([("B6", "0"), ("B4", "0%")], "Loan")
+    assert b.shown("B7", "Loan") == [["$333.33"]] and b.shown("B10", "Loan") == [["$0.00"]]
+    b.doc.close()
+
+
+def test_a_template_follows_what_is_typed(tmp_path):
+    b = Book(templates.open_document("Expense report", examples=False))
+    b.set_cells([("B11", "Taxi"), ("C11", "Ground transport"), ("D11", "My own money"), ("E11", "25"), ("I24", "100"), ("I25", "0.7"), ("I29", "40")])
+    assert b.shown("D8") == [["$55.00"]] and b.shown("I14") == [["$25.00"]]
+    # The lists, the colours and the math are still there in both kinds of file.
+    for ext in ("ods", "xlsx"):
+        assert b.doc.save_as(tmp_path / f"r.{ext}", ext)
+    b.doc.close()
+    for ext in ("ods", "xlsx"):
+        b = Book(lok.Document(tmp_path / f"r.{ext}"))
+        b.set_cells([("E11", "30")])
+        assert b.shown("D8") == [["$60.00"]], ext
+        assert b.doc.save_as(tmp_path / "again.fods", "fods")
+        text = (tmp_path / "again.fods").read_text()
+        assert "My own money" in text and "cell-content-is-in-list" in text and "calcext:condition " in text, ext
         b.doc.close()
 
 

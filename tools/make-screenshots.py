@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Dennis Godowsky
-"""The pictures for the README and the store: docs/img/main.png, approve.png, check.png.
+"""The pictures for the README and the store: docs/img/main.png, templates.png, approve.png, check.png.
 
     PSHEETS_ENGINE=... QT_QPA_PLATFORM=offscreen python3 tools/make-screenshots.py
 
@@ -53,8 +53,16 @@ w.canvas.go("B9:C18")
 spin(1.0)
 w.grab().save(str(OUT / "main.png"))
 
-edits = plan.tidy([{"do": "set_cells", "cells": ["E8: Share of spending"]}, {"do": "fill_formula", "range": "E9:E18", "formula": "=C9/$C$19"},
-                   {"do": "format", "range": "E9:E18", "number": "percent", "decimals": 1},
+pick = helper.TemplatePicker(w)
+pick.groups.setCurrentRow(2)
+pick.list.setCurrentRow(4)
+pick.show()
+spin(0.6)
+pick.grab().save(str(OUT / "templates.png"))
+pick.reject()
+
+edits = plan.tidy([{"do": "set_cells", "cells": ["F8: Share of spending"]}, {"do": "fill_formula", "range": "F9:F18", "formula": "=C9/$C$19"},
+                   {"do": "format", "range": "F9:F18", "number": "percent", "decimals": 1},
                    {"do": "set_cells", "cells": ["A23: With sales tax", "B23: =C19*1.0725"]}, {"do": "delete_rows", "row": 16}])
 ask = helper.Proposal(edits, w.book.read(), "Budget", "Phosphor Local AI", "Each expense as a share of the total, and the total with tax.", parent=w)
 ask.show()

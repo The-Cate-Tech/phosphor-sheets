@@ -21,9 +21,9 @@
 %global appid io.github.the_cate_tech.PhosphorSheets
 
 Name:           phosphor-sheets
-Version:        0.1.0
+Version:        0.1.1
 Release:        1%{?dist}
-Summary:        Work with numbers, tables and charts
+Summary:        Work with numbers and charts
 # Sheets is GPL-3.0-or-later. The rest are the bundled parts; every text is in the package.
 License:        GPL-3.0-or-later AND MPL-2.0 AND LGPL-3.0-only AND Python-2.0.1 AND BSD-3-Clause AND MIT AND Unicode-3.0 AND OFL-1.1 AND Zlib AND FTL AND IJG AND Apache-2.0
 URL:            https://github.com/The-Cate-Tech/phosphor-sheets
@@ -200,5 +200,10 @@ appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/*.metainfo.xml
 %{_datadir}/phosphor/guides/%{name}.md
 
 %changelog
+* Thu Dec 31 2026 Dennis Godowsky - 0.1.1-1
+- A Templates menu with 61 ready-made workbooks, and templates of your own
+- Cells with a drop-down list show their arrow
+- A shorter summary, as the store rules ask
+
 * Thu Dec 31 2026 Dennis Godowsky - 0.1.0-1
 - First version

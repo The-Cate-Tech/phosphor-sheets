@@ -104,6 +104,8 @@ class Grid(QAbstractScrollArea):
         self._caret: QRectF | None = None           # the text cursor while a cell is typed in
         self._caret_on = True
         self.typing = False
+        self._list_cell: tuple[int, int] | None = None      # the cursor's cell, when it has a drop-down list
+        self.popup_at: QRect | None = None          # where the list the engine is about to send belongs, on the screen
         self._graphic: QRectF | None = None         # a selected chart or picture
         self._grab: dict | None = None
         self.freeze_cols = self.freeze_rows = 0     # how many are kept in place
@@ -442,6 +444,14 @@ class Grid(QAbstractScrollArea):
                 self.reset()
                 self.sheet_changed.emit()
                 part = self.doc.part()
+            elif kind == lok.VALIDITY_LIST_BUTTON:
+                nums = _ints(payload)
+                if len(nums) >= 3:
+                    if nums[2]:
+                        self._list_cell = (nums[1], nums[0])
+                    elif self._list_cell == (nums[1], nums[0]):
+                        self._list_cell = None
+                    dirty = True
             elif kind == lok.JSDIALOG:
                 self._dialog(payload)
             elif kind == lok.STATE_CHANGED:
@@ -579,6 +589,16 @@ class Grid(QAbstractScrollArea):
                 c = self._fill_handle.center()
                 p.fillRect(QRectF(c.x() - 4, c.y() - 4, 7, 7), QColor(theme.PANEL_BG))
                 p.fillRect(QRectF(c.x() - 3, c.y() - 3, 5, 5), mark)
+            arrow = self._list_arrow()
+            if arrow is not None:
+                p.setRenderHint(QPainter.Antialiasing)
+                p.setPen(Qt.NoPen)
+                p.setBrush(mark)
+                p.drawRoundedRect(arrow, 3, 3)
+                p.setPen(QPen(QColor(theme.PANEL_BG), 1.8))
+                c = arrow.center()
+                p.drawPolyline([QPointF(c.x() - 3.5, c.y() - 1.8), QPointF(c.x(), c.y() + 1.9), QPointF(c.x() + 3.5, c.y() - 1.8)])
+                p.setRenderHint(QPainter.Antialiasing, False)
             if self._caret is not None and self.typing and self._caret_on and self.hasFocus():
                 c = self._caret
                 p.fillRect(QRectF(c.x(), c.y(), max(1.6, c.width()), c.height()), QColor("#e8ebf0" if night else "#101216"))
@@ -586,6 +606,22 @@ class Grid(QAbstractScrollArea):
                 self._paint_frame(p)
             p.restore()
         self._paint_heads(p)
+
+    def _list_arrow(self) -> QRectF | None:
+        """The button that opens a cell's drop-down list, inside the cell at its right, in sheet pixels."""
+        if self._list_cell is None or self._list_cell != self.cell or self.cursor is None or self.typing:
+            return None
+        side = min(18.0, self.cursor.height() - 3, self.cursor.width() - 3)
+        return QRectF(self.cursor.right() - side - 2, self.cursor.bottom() - side - 2, side, side) if side >= 8 else None
+
+    def open_list(self) -> bool:
+        """Show the drop-down list of the cell the cursor is on. False if it has none."""
+        if not self.doc or self._list_cell is None or self._list_cell != self.cell:
+            return False
+        r = self.cursor_on_screen()
+        self.popup_at = QRect(self.viewport().mapToGlobal(r.topLeft()), r.size())
+        self.doc.command(".uno:DataSelect")
+        return True
 
     def _paint_frame(self, p: QPainter) -> None:
         box = self._grab["now"] if self._grab else self._graphic
@@ -705,6 +741,8 @@ class Grid(QAbstractScrollArea):
         if key == Qt.Key_Backspace and not self.typing and not mods:
             # In the engine this key opens a window of choices. Here it empties the cell, as people expect.
             return self.doc.command(".uno:ClearContents")
+        if key == Qt.Key_Down and mods == ALT and self.open_list():
+            return
         if key == Qt.Key_F2 and not mods:
             return self.doc.key(0, 769)
         held = mods & (CTRL | ALT)
@@ -842,6 +880,10 @@ class Grid(QAbstractScrollArea):
                 at = QPointF(self._sheet_x(pos.x()), self._sheet_y(pos.y()))
                 self._grab = {"on": on, "from": self._handles(self._graphic)[int(on)].center(), "press": at, "box": QRectF(self._graphic), "now": QRectF(self._graphic)}
                 return
+        arrow = self._list_arrow()
+        if event.button() == Qt.LeftButton and arrow is not None and arrow.contains(QPointF(self._sheet_x(pos.x()), self._sheet_y(pos.y()))):
+            self.open_list()
+            return
         if right:
             # A right-click outside what is selected moves the cursor there first, as everywhere.
             at = QPointF(self._sheet_x(pos.x()), self._sheet_y(pos.y()))
