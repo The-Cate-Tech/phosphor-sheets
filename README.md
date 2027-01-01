@@ -68,6 +68,8 @@ More in [ROADMAP.md](ROADMAP.md).
 
 The code, documents, templates and icon were written with Claude (Anthropic), to Dennis Godowsky's design and decisions: 0.1.0 with Claude Fable 5.2, 0.1.1 with Claude Opus 5.6. The tests in [TESTING.md](TESTING.md) were run by Claude without a screen; nobody has yet used this version on a real desktop. Sheets contains no AI model.
 
+The policy for the whole suite: [AI-POLICY.md](AI-POLICY.md).
+
 ## More
 
 [Guide, as questions](src/phosphor_sheets/guide.md) · [DECISIONS.md](DECISIONS.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [PRIVACY.md](PRIVACY.md) · [LICENSING.md](LICENSING.md) · [THIRD-PARTY.md](THIRD-PARTY.md) · [TESTING.md](TESTING.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [CHANGELOG.md](CHANGELOG.md) · [TRADEMARKS.md](TRADEMARKS.md) · [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md)
